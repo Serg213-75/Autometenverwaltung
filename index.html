@@ -544,7 +544,7 @@ function renderResults(){
  ${m.company?`<button type="button" class="btn secondary" onclick="showSearchGroup('${m.id}','company')">🏢 Alle Automaten dieser Firma</button>`:''}
  ${m.station?`<button type="button" class="btn secondary" onclick="showSearchGroup('${m.id}','station')">📍 Alle Automaten dieser Station</button>`:''}
  ${m.company&&m.type?`<button type="button" class="btn secondary" onclick="showSearchGroup('${m.id}','typeCompany')">⚙️ Alle ${esc(m.type)} dieser Firma</button>`:''}
- </div></div>`).join(''):`<div class="empty">${q?'Keine passenden Automaten gefunden.':'Suchbegriff eingeben.'}</div>`;
+ </div></div>`).join(''):`<div class="empty">${q?'Keine passenden Automaten gefunden.':'Suchbegriff eingeben.'}</div>`);
 }
 function showSearchGroup(id,mode){
  const source=machines.find(m=>m.id===id);if(!source)return;
