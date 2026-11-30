@@ -508,10 +508,12 @@ function saveMachine(e){
   if(selectedName&&!standardNames.some(n=>n.toLocaleLowerCase('de-DE')===selectedName.toLocaleLowerCase('de-DE'))){alert('Bitte einen Automatennamen aus der Standardliste auswählen.');return;}
   const number=val('number');
   const editId=val('editId');
-  const duplicate=machines.find(m=>m.number.toLowerCase()===number.toLowerCase() && m.id!==editId);
+  const editIndex=editId?machines.findIndex(m=>String(m.id)===String(editId)):-1;
+  if(editId && editIndex<0){alert('Der zu bearbeitende Automat wurde nicht gefunden. Bitte Detailansicht erneut öffnen und nochmals versuchen.');return;}
+  const duplicate=machines.find((m,i)=>i!==editIndex && String(m.number||'').trim().toLocaleLowerCase('de-DE')===number.toLocaleLowerCase('de-DE'));
   if(duplicate){alert('Diese Automatennummer ist bereits vorhanden.');return;}
   const now=new Date().toISOString();
-  const existing=editId?machines.find(m=>m.id===editId):null;
+  const existing=editIndex>=0?machines[editIndex]:null;
   const obj={id:editId||crypto.randomUUID(),number,type:val('type'),name:val('name'),company:val('company'),location:val('location'),address:val('address'),station:val('station'),floor:val('floor'),serial:val('serial'),notes:val('notes'),mapsUrl:existing?.mapsUrl||'',latitude:val('latitude'),longitude:val('longitude'),photos:machinePhotoState,services:existing?.services||[],updatedAt:now};
   if(editId){const i=machines.findIndex(m=>m.id===editId);machines[i]=obj}else machines.unshift(obj);
   persist();showDetail(obj.id);
@@ -652,7 +654,7 @@ function editMachine(id){
  const m=machines.find(x=>x.id===id);if(!m)return;
  ['number','type','name','company','location','address','station','floor','serial','notes'].forEach(k=>document.getElementById(k).value=m[k]||'');
  document.getElementById('latitude').value=m.latitude||'';document.getElementById('longitude').value=m.longitude||'';machinePhotoState=m.photos||[];renderPhotoPreview(document.getElementById('machinePhotoPreview'),machinePhotoState,'removeMachinePhoto');
- document.getElementById('editId').value=id;document.getElementById('formTitle').textContent='Automat bearbeiten';showView('form');
+ document.getElementById('editId').value=String(m.id);document.getElementById('formTitle').textContent='Automat bearbeiten';showView('form');
 }
 function newService(machineId){
  const m=machines.find(x=>x.id===machineId); if(!m)return;
