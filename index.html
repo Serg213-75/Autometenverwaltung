@@ -86,7 +86,7 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid 
     <div class="section-title" id="formTitle">Neuen Automaten einfügen</div>
     <form id="machineForm" onsubmit="saveMachine(event)">
       <datalist id="suggestName"></datalist><datalist id="suggestCompany"></datalist><datalist id="suggestLocation"></datalist><datalist id="suggestAddress"></datalist><datalist id="suggestStation"></datalist>
-      <input type="hidden" id="editId">
+      <input type="hidden" id="editId"><input type="hidden" id="editIndex" value="">
       <label>Automatennummer *</label><input id="number" required placeholder="z. B. A-102">
       <label>Automatentyp *</label>
       <select id="type" required onchange="refreshPortionFields()">
@@ -377,7 +377,7 @@ function updateHome(){
 }
 function newMachine(){resetForm();updateSuggestions();showView('form');}
 function resetForm(){
-  document.getElementById('machineForm').reset();machinePhotoState=[];renderPhotoPreview(document.getElementById('machinePhotoPreview'),machinePhotoState,'removeMachinePhoto');document.getElementById('latitude').value='';document.getElementById('longitude').value='';document.getElementById('editId').value='';
+  document.getElementById('machineForm').reset();machinePhotoState=[];renderPhotoPreview(document.getElementById('machinePhotoPreview'),machinePhotoState,'removeMachinePhoto');document.getElementById('latitude').value='';document.getElementById('longitude').value='';document.getElementById('editId').value='';document.getElementById('editIndex').value='';
   document.getElementById('formTitle').textContent='Neuen Automaten einfügen';
 }
 let serviceMachineId='';
@@ -508,14 +508,15 @@ function saveMachine(e){
   if(selectedName&&!standardNames.some(n=>n.toLocaleLowerCase('de-DE')===selectedName.toLocaleLowerCase('de-DE'))){alert('Bitte einen Automatennamen aus der Standardliste auswählen.');return;}
   const number=val('number');
   const editId=val('editId');
-  const editIndex=editId?machines.findIndex(m=>String(m.id)===String(editId)):-1;
-  if(editId && editIndex<0){alert('Der zu bearbeitende Automat wurde nicht gefunden. Bitte Detailansicht erneut öffnen und nochmals versuchen.');return;}
+  const rawEditIndex=document.getElementById('editIndex').value;
+  const editIndex=rawEditIndex===''?-1:Number(rawEditIndex);
+  if(editIndex>=0 && (!Number.isInteger(editIndex)||!machines[editIndex])){alert('Der zu bearbeitende Automat wurde nicht gefunden. Bitte Detailansicht erneut öffnen und nochmals versuchen.');return;}
   const duplicate=machines.find((m,i)=>i!==editIndex && String(m.number||'').trim().toLocaleLowerCase('de-DE')===number.toLocaleLowerCase('de-DE'));
   if(duplicate){alert('Diese Automatennummer ist bereits vorhanden.');return;}
   const now=new Date().toISOString();
   const existing=editIndex>=0?machines[editIndex]:null;
-  const obj={id:editId||crypto.randomUUID(),number,type:val('type'),name:val('name'),company:val('company'),location:val('location'),address:val('address'),station:val('station'),floor:val('floor'),serial:val('serial'),notes:val('notes'),mapsUrl:existing?.mapsUrl||'',latitude:val('latitude'),longitude:val('longitude'),photos:machinePhotoState,services:existing?.services||[],updatedAt:now};
-  if(editId){const i=machines.findIndex(m=>m.id===editId);machines[i]=obj}else machines.unshift(obj);
+  const obj={id:existing?.id||editId||crypto.randomUUID(),number,type:val('type'),name:val('name'),company:val('company'),location:val('location'),address:val('address'),station:val('station'),floor:val('floor'),serial:val('serial'),notes:val('notes'),mapsUrl:existing?.mapsUrl||'',latitude:val('latitude'),longitude:val('longitude'),photos:machinePhotoState,services:existing?.services||[],updatedAt:now};
+  if(editIndex>=0)machines[editIndex]=obj;else machines.unshift(obj);
   persist();showDetail(obj.id);
 }
 function serviceDateKey(value){
@@ -651,10 +652,10 @@ function showDetail(id){
 }
 function detail(k,v){return `<div class="detail"><small>${k}</small><b>${esc(v||'—')}</b></div>`}
 function editMachine(id){
- const m=machines.find(x=>x.id===id);if(!m)return;
+ const editIndex=machines.findIndex(x=>String(x.id)===String(id));const m=editIndex>=0?machines[editIndex]:null;if(!m)return;
  ['number','type','name','company','location','address','station','floor','serial','notes'].forEach(k=>document.getElementById(k).value=m[k]||'');
  document.getElementById('latitude').value=m.latitude||'';document.getElementById('longitude').value=m.longitude||'';machinePhotoState=m.photos||[];renderPhotoPreview(document.getElementById('machinePhotoPreview'),machinePhotoState,'removeMachinePhoto');
- document.getElementById('editId').value=String(m.id);document.getElementById('formTitle').textContent='Automat bearbeiten';showView('form');
+ document.getElementById('editId').value=String(m.id??'');document.getElementById('editIndex').value=String(editIndex);document.getElementById('formTitle').textContent='Automat bearbeiten';showView('form');
 }
 function newService(machineId){
  const m=machines.find(x=>x.id===machineId); if(!m)return;
