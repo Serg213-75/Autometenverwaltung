@@ -511,12 +511,12 @@ function saveMachine(e){
   const rawEditIndex=document.getElementById('editIndex').value;
   const editIndex=rawEditIndex===''?-1:Number(rawEditIndex);
   if(editIndex>=0 && (!Number.isInteger(editIndex)||!machines[editIndex])){alert('Der zu bearbeitende Automat wurde nicht gefunden. Bitte Detailansicht erneut öffnen und nochmals versuchen.');return;}
-  const duplicate=machines.find((m,i)=>i!==editIndex && String(m.number||'').trim().toLocaleLowerCase('de-DE')===number.toLocaleLowerCase('de-DE'));
+  const duplicate=machines.find(m=>String(m.id)!==String(editId) && String(m.number||'').trim().toLocaleLowerCase('de-DE')===number.toLocaleLowerCase('de-DE'));
   if(duplicate){alert('Diese Automatennummer ist bereits vorhanden.');return;}
   const now=new Date().toISOString();
-  const existing=editIndex>=0?machines[editIndex]:null;
+  const existing=editId?machines.find(m=>String(m.id)===String(editId)):(editIndex>=0?machines[editIndex]:null);
   const obj={id:existing?.id||editId||crypto.randomUUID(),number,type:val('type'),name:val('name'),company:val('company'),location:val('location'),address:val('address'),station:val('station'),floor:val('floor'),serial:val('serial'),notes:val('notes'),mapsUrl:existing?.mapsUrl||'',latitude:val('latitude'),longitude:val('longitude'),photos:machinePhotoState,services:existing?.services||[],updatedAt:now};
-  if(editIndex>=0)machines[editIndex]=obj;else machines.unshift(obj);
+  if(existing){const targetIndex=machines.findIndex(m=>String(m.id)===String(existing.id));if(targetIndex<0){alert('Der Automat konnte nicht sicher zugeordnet werden. Bitte erneut öffnen.');return;}machines[targetIndex]=obj;}else machines.unshift(obj);
   persist();showDetail(obj.id);
 }
 function serviceDateKey(value){
