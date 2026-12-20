@@ -202,7 +202,7 @@ let machines=JSON.parse(localStorage.getItem(KEY)||'[]');
 let carParts=JSON.parse(localStorage.getItem(CAR_PARTS_KEY)||'[]');
 let standardNames=JSON.parse(localStorage.getItem(STANDARD_NAMES_KEY)||'[]');
 if(!Array.isArray(standardNames))standardNames=[];
-standardNames=[...new Map([...standardNames,...machines.map(m=>(m.name||'').trim()).filter(Boolean)].map(n=>[n.toLocaleLowerCase('de-DE'),n])).values()].sort((a,b)=>a.localeCompare(b,'de-DE',{numeric:true,sensitivity:'base'}));
+standardNames=[...new Map([...standardNames,...machines.map(m=>(m.name||'').trim()).filter(Boolean)].map(n=>[n.toLocaleLowerCase('de-DE'),n])).values()];
 let carPartPhotoState=[];
 let currentFilter='Alle';
 let machinePhotoState=[];
@@ -601,13 +601,18 @@ function renderList(){
 function setFilter(f){currentFilter=f;renderList()}
 function renderStandardNames(){
  const list=document.getElementById('standardNameList');if(!list)return;
- list.innerHTML=standardNames.length?standardNames.map((name,i)=>`<div class="row" style="align-items:center;border-bottom:1px solid var(--line);padding:9px 0"><div style="font-weight:650">${esc(name)}</div><button type="button" class="btn secondary" style="max-width:100px" onclick="renameStandardName(${i})">✏️ Ändern</button><button type="button" class="btn danger" style="max-width:90px" onclick="deleteStandardName(${i})">Löschen</button></div>`).join(''):'<div class="empty">Noch keine Standardnamen vorhanden.</div>';
+ list.innerHTML=standardNames.length?standardNames.map((name,i)=>`<div class="row" style="align-items:center;border-bottom:1px solid var(--line);padding:9px 0;gap:6px"><div style="font-weight:650;flex:1;min-width:0;overflow-wrap:anywhere">${esc(name)}</div><button type="button" class="btn secondary" style="max-width:48px;padding:10px 5px" aria-label="${esc(name)} nach oben" title="Nach oben" onclick="moveStandardName(${i},-1)" ${i===0?'disabled':''}>⬆️</button><button type="button" class="btn secondary" style="max-width:48px;padding:10px 5px" aria-label="${esc(name)} nach unten" title="Nach unten" onclick="moveStandardName(${i},1)" ${i===standardNames.length-1?'disabled':''}>⬇️</button><button type="button" class="btn secondary" style="max-width:90px;padding:10px 6px" onclick="renameStandardName(${i})">✏️</button><button type="button" class="btn danger" style="max-width:78px;padding:10px 6px" onclick="deleteStandardName(${i})">Löschen</button></div>`).join(''):'<div class="empty">Noch keine Standardnamen vorhanden.</div>';
 }
 function addStandardName(){
  const input=document.getElementById('newStandardName'),name=input.value.trim();
  if(!name){alert('Bitte einen Namen eingeben.');return;}
  if(standardNames.some(n=>n.toLocaleLowerCase('de-DE')===name.toLocaleLowerCase('de-DE'))){alert('Dieser Name ist bereits in der Standardliste vorhanden.');return;}
- standardNames.push(name);standardNames.sort((a,b)=>a.localeCompare(b,'de-DE',{numeric:true,sensitivity:'base'}));input.value='';persist();renderStandardNames();
+ standardNames.push(name);input.value='';persist();renderStandardNames();
+}
+function moveStandardName(index,direction){
+ const target=index+direction;if(index<0||index>=standardNames.length||target<0||target>=standardNames.length)return;
+ [standardNames[index],standardNames[target]]=[standardNames[target],standardNames[index]];
+ persist();renderStandardNames();
 }
 function renameStandardName(index){
  const oldName=standardNames[index];if(!oldName)return;
@@ -617,7 +622,7 @@ function renameStandardName(index){
  standardNames[index]=clean;
  machines.forEach(m=>{if((m.name||'').trim().toLocaleLowerCase('de-DE')===oldName.toLocaleLowerCase('de-DE'))m.name=clean;});
  carParts.forEach(p=>{if((p.machineName||'').trim().toLocaleLowerCase('de-DE')===oldName.toLocaleLowerCase('de-DE'))p.machineName=clean;});
- standardNames.sort((a,b)=>a.localeCompare(b,'de-DE',{numeric:true,sensitivity:'base'}));persist();renderStandardNames();
+ persist();renderStandardNames();
 }
 function deleteStandardName(index){
  const name=standardNames[index];if(!name)return;
