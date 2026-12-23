@@ -229,7 +229,7 @@ function mapsLink(m){
 }
 function openMachineMap(id){const m=machines.find(x=>x.id===id);if(m)window.open(mapsLink(m),'_blank');}
 async function copyMachineMapLink(id){
- const m=machines.find(x=>x.id===id);if(!m)return;
+ const m=machines.find(x=>String(x.id)===String(id));if(!m){console.warn('Automat für Detailansicht nicht gefunden:',id);showView('home');return;}
  const url=mapsLink(m);
  try{
   if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(url);
@@ -521,8 +521,8 @@ function saveMachine(e){
   if(existing)machines[targetIndex]=obj;else machines.unshift(obj);
   try{
     persist();
-    showDetail(obj.id);
-    alert('Gespeichert! Die Automatendaten wurden erfolgreich aktualisiert.');
+    resetForm();
+    showDetail(String(obj.id));
   }catch(error){
     console.error('Automat konnte nicht gespeichert werden:',error);
     alert('Speichern fehlgeschlagen. Möglicherweise ist der Speicherplatz auf dem iPhone voll. Bitte Foto verkleinern oder ein anderes Foto verwenden. Deine Änderungen wurden möglicherweise nicht vollständig gespeichert.');
