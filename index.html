@@ -206,7 +206,7 @@ standardNames=[...new Map([...standardNames,...machines.map(m=>(m.name||'').trim
 let carPartPhotoState=[];
 let currentFilter='Alle';
 let machinePhotoState=[];
-function fileToCompressedData(file,maxSide=1000,quality=0.58){
+function fileToCompressedData(file,maxSide=800,quality=0.45){
  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const img=new Image();img.onerror=reject;img.onload=()=>{const scale=Math.min(1,maxSide/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext('2d').drawImage(img,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',quality));};img.src=reader.result;};reader.readAsDataURL(file);});
 }
 async function handlePhotoInput(input,previewId,stateName){
@@ -516,8 +516,17 @@ function saveMachine(e){
   const now=new Date().toISOString();
   const existing=editIndex>=0?machines[editIndex]:(editId?machines.find(m=>String(m.id)===String(editId)):null);
   const obj={id:existing?.id||editId||crypto.randomUUID(),number,type:val('type'),name:val('name'),company:val('company'),location:val('location'),address:val('address'),station:val('station'),floor:val('floor'),serial:val('serial'),notes:val('notes'),mapsUrl:existing?.mapsUrl||'',latitude:val('latitude'),longitude:val('longitude'),photos:machinePhotoState,services:existing?.services||[],updatedAt:now};
-  if(existing){const targetIndex=editIndex>=0?editIndex:machines.findIndex(m=>String(m.id)===String(existing.id));if(targetIndex<0){alert('Der Automat konnte nicht sicher zugeordnet werden. Bitte erneut öffnen.');return;}machines[targetIndex]=obj;}else machines.unshift(obj);
-  persist();showDetail(obj.id);
+  const targetIndex=existing?(editIndex>=0?editIndex:machines.findIndex(m=>String(m.id)===String(existing.id))):-1;
+  if(existing&&targetIndex<0){alert('Der Automat konnte nicht sicher zugeordnet werden. Bitte erneut öffnen.');return;}
+  if(existing)machines[targetIndex]=obj;else machines.unshift(obj);
+  try{
+    persist();
+    showDetail(obj.id);
+    alert('Gespeichert! Die Automatendaten wurden erfolgreich aktualisiert.');
+  }catch(error){
+    console.error('Automat konnte nicht gespeichert werden:',error);
+    alert('Speichern fehlgeschlagen. Möglicherweise ist der Speicherplatz auf dem iPhone voll. Bitte Foto verkleinern oder ein anderes Foto verwenden. Deine Änderungen wurden möglicherweise nicht vollständig gespeichert.');
+  }
 }
 function serviceDateKey(value){
   const s=String(value||'').trim();
